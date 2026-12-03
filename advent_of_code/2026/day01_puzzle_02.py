@@ -1,8 +1,7 @@
-# This is a sample Python script.
+#  Advent of Code - 2026 - Day 1 - Puzzle 2
 
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
-
+# I could have used the same program as Puzzle 1 but this year I decided
+# to separate Puzzle 1 from Puzzle 2 in order to make the code cleaner.
 
 def read_in_next_id(filename):
     '''
