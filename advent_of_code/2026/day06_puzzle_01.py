@@ -1,7 +1,10 @@
-# Advent of Code - 2026 - Day 6 - Puzzle 1
+# Advent of Code - 2026 - Day 6 - Puzzle 1 and Puzzle 2 are HERE
 # Obscured Airfield
 # See https://github.com/nyguerrillagirl/1000doc-docs/tree/main/repo_docs/1000doc-python-projects/advent_of_code/2026
 # for documentation and discussion
+# NOTE: The code is TERRIBLE, for some reason I forgot about creating convenience functions so I don't repeat code!!
+# I will refactor when the competition is over.
+# Advice: Don't try to watch AOE2 matches while coding it just slows you down
 import sys
 from collections import deque
 
@@ -270,8 +273,150 @@ def execute_day06_puzzle_01(filename):
         if len(connection_dict[new_node_left_link_node]) == 0:
             del connection_dict[new_node_left_link_node]
 
-    return find_the_middle_cell(grid_connection_dict, top_left_corner_node, top_mid_point_pos, left_mid_point_pos)
+    return grid_connection_dict, find_the_middle_cell(grid_connection_dict, top_left_corner_node, top_mid_point_pos, left_mid_point_pos)
+
+
+def are_coordinates_valid(provided_coordinate_dict, node, new_coordinate) -> bool:
+    if node in provided_coordinate_dict:
+        return provided_coordinate_dict[node] == new_coordinate
+
+    return True
+
+
+def find_top_left_node(grid_connection_dict, coordinate_dict, start_coordinate_node, provided_coordinate_dict, coordinate_movement):
+    '''
+    We place our start_coordinate_node into the coordinate_dict and start moving up until we reach a top-node and then
+    start moving left until we find the top-corner node. While we are doing this we add items to the coordinate_dict.
+    Before we add an item we check that it is not different from a matching node in provided_coordinate_dict. If it is
+    we send back None, because this means the coordinate_movement guess is wrong.
+    :param grid_connection_dict:
+    :param provided_coordinate_dict:
+    :param coordinate_movement:
+    :return: top_left_node or None
+    '''
+    # We start our traversal with the start_coordinate_node
+    current_node = start_coordinate_node                # the current node being processed to find the top-left node
+    current_node_coordinates = coordinate_dict[current_node] # the current node's coordinates
+    # find currrent node's grid connection links
+    grid_cell_links = grid_connection_dict[current_node]
+    r = coordinate_movement[0]          # to move up we use -r
+    c = coordinate_movement[1]          # to move left we use -c
+    # keep moving up until we find the top node in this column
+    while grid_cell_links[TOP_LINK] != UNUSED_LINK:
+        current_node = grid_cell_links[TOP_LINK]    # move up
+        # calculate current_node coordinates , move up by using -r
+        current_node_coordinates = (current_node_coordinates[0] - r, current_node_coordinates[1])
+        if are_coordinates_valid(provided_coordinate_dict, current_node, current_node_coordinates):
+            # add to coordinate_dict
+            coordinate_dict[current_node] = current_node_coordinates
+            grid_cell_links = grid_connection_dict[current_node]
+        else:
+            return None
+
+    # current_node MUST be at the top-level, now move left (of -c) until we reach the top-left node
+    while grid_cell_links[LEFT_LINK] != UNUSED_LINK:
+        current_node = grid_cell_links[LEFT_LINK]
+        current_node_coordinates = (current_node_coordinates[0], current_node_coordinates[1]-c)
+        if are_coordinates_valid(provided_coordinate_dict, current_node, current_node_coordinates):
+            # add this node to coordinate_dict
+            coordinate_dict[current_node] = current_node_coordinates
+            grid_cell_links = grid_connection_dict[current_node]
+        else:
+            return None
+
+    return current_node
+
+
+def process_grid_row_coordinates(grid_connection_dict, coordinate_dict, starting_left_node, provided_coordinate_dict,
+                                 coordinate_movement) -> bool:
+    '''
+    This function processes all the cells from left-to-right. It determines the coordinates it would have
+    given the coordinate_movement (r,c) and the coordinates of the current_node (should be in coordinate_dict)
+    :param grid_connection_dict:
+    :param coordinate_dict:
+    :param current_node:
+    :param provided_coordinate_dict:
+    :param coordinate_movement:
+    :return:
+    '''
+    r = coordinate_movement[0]
+    c = coordinate_movement[1]
+    current_node = starting_left_node
+    current_node_links = grid_connection_dict[current_node]
+    current_node_coordinates = coordinate_dict[current_node]
+    sane_coordinates = True
+    while current_node != UNUSED_LINK and sane_coordinates:
+        #print(f"\n==> IN WHILE LOOP, current_node: {current_node} its coordinates: {current_node_coordinates}")
+        # move to the right
+        current_node = current_node_links[RIGHT_LINK]
+        #print(f"\n==> current_node: {current_node}")
+        if current_node != UNUSED_LINK:
+            #print(f"\n==> valid current_node (not -1)")
+            # determine coordinates for this node
+            current_node_coordinates = (current_node_coordinates[0], current_node_coordinates[1] + c)
+            if not are_coordinates_valid(coordinate_dict, current_node, current_node_coordinates):
+                #print(f"\n==> found invalid coordinate for current_node: {current_node} coordinates: {current_node_coordinates}")
+                sane_coordinates = False
+            else:
+                coordinate_dict[current_node] = current_node_coordinates
+                current_node_links = grid_connection_dict[current_node]
+                #print(f"\n==> adding current_node: {current_node} with coordinates: {current_node_coordinates}")
+
+    return sane_coordinates
+
+
+def find_target_coordinates(grid_connection_dict, provided_coordinate_dict, target_coordinate_node):
+    # how the coordinate changes moving from top to bottom (r,?) and down (?,c)
+    guesses = [(1,1), (1,-1), (-1, 1), (-1,-1)]
+    start_coordinate_node = 1
+
+    for coordinate_movement in guesses:
+        # We are guessing that coor is the way things move, until we get contradiction
+        health_flag = True
+        r = coordinate_movement[0]
+        c = coordinate_movement[1]
+        # we arbitrarily select a provided node to start the processing
+        coordinate_dict = { start_coordinate_node : provided_coordinate_dict[start_coordinate_node] }
+
+        top_left_node = find_top_left_node(grid_connection_dict, coordinate_dict, start_coordinate_node, provided_coordinate_dict, coordinate_movement)
+        if top_left_node:
+            # determine all the other node coordinates until all processed or we find a clash
+            current_node = top_left_node
+            current_node_coordinates = coordinate_dict[current_node]
+            while current_node != UNUSED_LINK and health_flag:
+                # process all the nodes to the right of this left-most node
+                health_flag = process_grid_row_coordinates(grid_connection_dict, coordinate_dict, current_node,
+                                                       provided_coordinate_dict, coordinate_movement)
+                if health_flag:
+                    # now move down a row and process the node here than move across the row
+                    previous_node = current_node
+                    current_node = grid_connection_dict[current_node][BOTTOM_LINK]
+                    if current_node != UNUSED_LINK:
+                        # determine what this coordinate value should be
+                        current_node_coordinates = (coordinate_dict[previous_node][0]+r, coordinate_dict[previous_node][1])
+                        if not are_coordinates_valid(provided_coordinate_dict, current_node, current_node_coordinates):
+                            health_flag = False    # this is not the right (r,c)
+                        else:
+                            coordinate_dict[current_node] = current_node_coordinates
+
+            # at this point all the cells should have been processed and in coordinate_dict or we failed
+            if health_flag:
+                return coordinate_dict[target_coordinate_node]
+
+    # we get here -> oh boy
+    print(f"\n OH NO! DEEEESASTER!")
+    return None
+
 
 
 if __name__ == '__main__':
-    print(execute_day06_puzzle_01('./data/day_06_puzzle_input_01.txt'))
+    grid_connection_dict, middle_cell = execute_day06_puzzle_01('./data/day_06_puzzle_input_01.txt')
+    print(f"middle cell: {middle_cell}")
+    provided_coordinate_dict = {
+        1: (47, 30),
+        2: (29, 59),
+        3: (56, 35)
+    }
+    target_coordinate_node = 2026
+
+    print(f"find_target_coordinates: {find_target_coordinates(grid_connection_dict, provided_coordinate_dict,target_coordinate_node )}")
