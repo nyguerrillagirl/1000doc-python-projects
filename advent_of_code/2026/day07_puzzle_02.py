@@ -368,16 +368,57 @@ def resolve_node_coordinate(points_known_dict, instruction_dict, dependency_grap
 
     return None
 
+instruction_free_nodes = set()
+def build_nodes_associated_with_target_node(target_node, visited_nodes, instruction_dict, reverse_dependency_graph):
+    """
+    This function produces all the nodes associated directly or indirectly with the target node
+    :param target_node:
+    :param visited_nodes - a set of visited nodes
+    :param instruction_dict:  should be built during the input process. Has the form:
+        { "node" : { "instruction_list":
+                        [ ["between", "A", "B"], . . . ],
+                     "dependency_list" :
+                        [ {"A", "B" }, . . . ]
+                    }
+        }
+    :return: coordinates of target_node or None if not found
+    """
+    #print(f"==> target_node: {target_node}")
+    if target_node in visited_nodes:
+        return
+    visited_nodes.add(target_node)  # add this node to the list
+    # process all instructions associated with this node/point
+    if target_node in instruction_dict:
+        dependencies = instruction_dict[target_node]["dependency_list"]
+        for dependent_set in dependencies:
+            #print(f"dependent_set: {dependent_set}")
+            for dependent_node in dependent_set:
+                #print(f"dependent_node: {dependent_node}")
+                build_nodes_associated_with_target_node(dependent_node, visited_nodes, instruction_dict, reverse_dependency_graph)
+    else:
+        instruction_free_nodes.add(target_node)
+    # process nodes that dependent on target_node
+    if target_node in reverse_dependency_graph:
+        dependent_nodes = reverse_dependency_graph[target_node]
+        # debug
+        if target_node not in instruction_dict:
+            if len(dependent_nodes) != 2:
+                print(f"squirlly node with more than 2 references: {target_node} and {len(dependent_nodes)}")
+        # end debug
+        for dependent_node in dependent_nodes:
+            #print(f"dependent_node: {dependent_node}")
+            build_nodes_associated_with_target_node(dependent_node, visited_nodes, instruction_dict, reverse_dependency_graph)
+
+    return visited_nodes
 
 if __name__ == '__main__':
     points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph \
         = read_and_parse_input("./data/day_07_puzzle_input_01.txt")
-    print(f"\ndependency_graph:\n{dependency_graph}")
-    target_point = "SHOVEL"
-    execute_day07_puzzle_02(points_known_dict,instruction_dict, dependency_graph, reverse_dependency_graph)
-    print(points_known_dict[target_point])
-    print(f"number of nodes resolved: {len(points_known_dict)}")
-    #node_to_resolve = "X"
-    #print(f"\n==> node X: {points_known_dict['X']}")
-    print(f"\n==> number of nodes/points: {len(instruction_dict)}")
-    #f"{resolve_node_coordinate(points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph, node_to_resolve)}")
+    print(f"number of nodes with instructions: {len(instruction_dict)}")
+    target_node = "X"
+    visited_nodes = set()
+    build_nodes_associated_with_target_node(target_node, visited_nodes, instruction_dict, reverse_dependency_graph)
+    print(f"number of nodes associated with X: {len(visited_nodes)}")
+    print(f"visited_nodes: {visited_nodes}")
+    print(f"number of instruction_free_nodes: {len(instruction_free_nodes)}")
+    print(f"instruction_free_nodes: {instruction_free_nodes}")
