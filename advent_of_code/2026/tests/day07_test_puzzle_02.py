@@ -14,7 +14,8 @@ from day07_puzzle_02 import (
     process_location_node,
     resolve_node_coordinate,
     all_instruction_dependencies_known,
-    process_unknown_node
+    process_unknown_node,
+    extract_instruction_with_node
 )
 
 instruction_dict = {
@@ -243,3 +244,19 @@ def test_019():
     points_known_dict["G"] = (100, 100)
     assert process_unknown_node("H", points_known_dict, instruction_dict, reverse_dependency_graph ) == (100,100)
 
+
+def test_020():
+    node = "H"
+    instruction_node = "G"
+    instruction = extract_instruction_with_node(instruction_node, node, instruction_dict)
+    assert instruction == ['offset', (0, 0), 'H']
+
+
+def test_020():
+    node = "H"
+    instruction_node = "G"
+    # set up node with more than one instruction
+    instruction_dict[instruction_node]["instruction_list"].insert(0, ['between', 'A', 'B'])
+    instruction_dict[instruction_node]["dependency_list"].insert(0, {'A', 'B'})
+    instruction = extract_instruction_with_node(instruction_node, node, instruction_dict)
+    assert instruction == ['offset', (0, 0), 'H']

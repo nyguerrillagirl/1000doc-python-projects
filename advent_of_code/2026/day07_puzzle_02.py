@@ -401,9 +401,9 @@ def build_nodes_associated_with_target_node(target_node, visited_nodes, instruct
     if target_node in reverse_dependency_graph:
         dependent_nodes = reverse_dependency_graph[target_node]
         # debug
-        if target_node not in instruction_dict:
-            if len(dependent_nodes) != 2:
-                print(f"squirlly node with more than 2 references: {target_node} and {len(dependent_nodes)}")
+        # if target_node not in instruction_dict:
+        #     if len(dependent_nodes) != 2:
+        #         print(f"squirlly node with more than 2 references: {target_node} and {len(dependent_nodes)}")
         # end debug
         for dependent_node in dependent_nodes:
             #print(f"dependent_node: {dependent_node}")
@@ -411,9 +411,45 @@ def build_nodes_associated_with_target_node(target_node, visited_nodes, instruct
 
     return visited_nodes
 
+
+def extract_instruction_with_node(instruction_node, node, instruction_dict):
+    """
+    find the instruction in instruction_node that includes this node (could there be more than one?)
+    :param node:
+    :return:
+    """
+    instructions = instruction_dict[instruction_node]["instruction_list"]
+    if len(instructions) == 1:
+        return instructions[0]
+    else:
+        # iterate through the instructions until the one with node is found
+        for index, instruction in enumerate(instructions):
+            if node in instruction_dict[instruction_node]["dependency_list"][index]:
+                return instruction
+    # Gee, we should never get here, but just in case send back raspberries
+    return None
+
+def process_instruction_free_nodes(points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph):
+    """
+    This function tries to remove ALL instruction_free_nodes
+    :param points_known_dict:
+    :param instruction_dict:
+    :param dependency_graph:
+    :param reverse_dependency_graph:
+    :return:
+    """
+    for node in instruction_free_nodes:
+        # gather up all instructions that depend on this node
+        instruction_node = reverse_dependency_graph[node]
+        instruction = extract_instruction_with_node(instruction_node, node)
+        # let's check if there exist any other instruction with the same dependencies
+
 if __name__ == '__main__':
     points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph \
         = read_and_parse_input("./data/day_07_puzzle_input_01.txt")
+    # try to calculate as many nodes as possible
+    execute_day07_puzzle_02(points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph)
+    print(f"number of known points: {len(points_known_dict)}")
     print(f"number of nodes with instructions: {len(instruction_dict)}")
     target_node = "X"
     visited_nodes = set()
@@ -422,3 +458,6 @@ if __name__ == '__main__':
     print(f"visited_nodes: {visited_nodes}")
     print(f"number of instruction_free_nodes: {len(instruction_free_nodes)}")
     print(f"instruction_free_nodes: {instruction_free_nodes}")
+    # we are only interested in processing and replacing nodes that are 'instruction_free_nodes'
+    #process_instruction_free_nodes(points_known_dict,instruction_dict, dependency_graph, reverse_dependency_graph)
+
