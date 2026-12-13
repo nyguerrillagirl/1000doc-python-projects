@@ -18,7 +18,7 @@ from day07_puzzle_02 import (
     extract_instruction_with_node
 )
 
-instruction_dict = {
+location_instructions = {
     "A" : { "instruction_list" : [["location", (10606, 10606)]],
             "dependency_list" : [set()]
         },
@@ -46,7 +46,7 @@ instruction_dict = {
             }
 }
 
-points_known_dict = {
+known_locations_dict = {
     "A" : (10606,13707),
     "E": (10379,13888),
     "F": (9960,13817)
@@ -90,7 +90,7 @@ def test_002():
 
 
 def test_003():
-    # testing adding a new key into the  instruction_dict
+    # testing adding a new location_name into the  location_instructions
     instruction_dict_test_003 = {}
     key = "A"
     instruction_list_item = ["location", (10606, 10606)]
@@ -102,7 +102,7 @@ def test_003():
 
 
 def test_004():
-    # testing adding two back-to-back instructions into the instruction_dict for the same key
+    # testing adding two back-to-back instructions into the location_instructions for the same location_name
     instruction_dict_test_004 = {}
     key = "A"
     instruction_list_item = ["location", (10606, 10606)]
@@ -118,7 +118,7 @@ def test_004():
 
 
 def test_004():
-    dependency_graph = build_dependency_graph(instruction_dict, points_known_dict)
+    dependency_graph = build_dependency_graph(location_instructions, known_locations_dict)
     assert dependency_graph["A"] == set()
     assert dependency_graph["SHOVEL"] == {"F", "C"}
     assert "H" not in dependency_graph
@@ -194,10 +194,10 @@ def test_013():
     node_key = "A"
     # add an extra instruction for "A"
     new_instruction = ["between", "G", "H"]
-    instruction_dict["A"]["instruction_list"].append(new_instruction)
-    instruction_dict["A"]["dependency_list"].append({"G", "H"})
-    print(f"\n==> instruction_dict: {instruction_dict}")
-    process_location_node(instruction_dict, reverse_dependency_graph, node_key)
+    location_instructions["A"]["instruction_list"].append(new_instruction)
+    location_instructions["A"]["dependency_list"].append({"G", "H"})
+    print(f"\n==> instruction_dict: {location_instructions}")
+    process_location_node(location_instructions, reverse_dependency_graph, node_key)
     assert "G" in reverse_dependency_graph
     assert reverse_dependency_graph["G"] == {"A"}
     assert "H" in reverse_dependency_graph
@@ -207,48 +207,48 @@ def test_013():
 def test_014():
     # using resolve_node_coordinates is another way of solving part #1!!!!
     x = "A"
-    coordinates = resolve_node_coordinate(points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph, x)
+    coordinates = resolve_node_coordinate(known_locations_dict, location_instructions, dependency_graph, reverse_dependency_graph, x)
     assert coordinates == (10606,13707)
 
 
 def test_015():
     x = "H"
-    coordinates = resolve_node_coordinate(points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph, x)
+    coordinates = resolve_node_coordinate(known_locations_dict, location_instructions, dependency_graph, reverse_dependency_graph, x)
     assert coordinates is None
 
 
 def test_016():
     x = "B"
-    coordinates = resolve_node_coordinate(points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph, x)
+    coordinates = resolve_node_coordinate(known_locations_dict, location_instructions, dependency_graph, reverse_dependency_graph, x)
     assert coordinates == (10623,13546)
 
 
 def test_017():
     # testing all_instruction_dependencies_known
-    assert all_instruction_dependencies_known(points_known_dict, instruction_dict["A"]["dependency_list"][0]) is True
+    assert all_instruction_dependencies_known(known_locations_dict, location_instructions["A"]["dependency_list"][0]) is True
 
 
 def test_017():
     # testing all_instruction_dependencies_known
-    assert all_instruction_dependencies_known(points_known_dict, instruction_dict["D"]["dependency_list"][0]) is False
+    assert all_instruction_dependencies_known(known_locations_dict, location_instructions["D"]["dependency_list"][0]) is False
 
 
 def test_018():
     # testing process_unknown_node
-    assert process_unknown_node("H", points_known_dict, instruction_dict, reverse_dependency_graph ) is None
+    assert process_unknown_node("H", known_locations_dict, location_instructions, reverse_dependency_graph) is None
 
 
 def test_019():
     # testing process_unknown_node
     # make "G" known then "H" should be okay to figure out
-    points_known_dict["G"] = (100, 100)
-    assert process_unknown_node("H", points_known_dict, instruction_dict, reverse_dependency_graph ) == (100,100)
+    known_locations_dict["G"] = (100, 100)
+    assert process_unknown_node("H", known_locations_dict, location_instructions, reverse_dependency_graph) == (100, 100)
 
 
 def test_020():
     node = "H"
     instruction_node = "G"
-    instruction = extract_instruction_with_node(instruction_node, node, instruction_dict)
+    instruction = extract_instruction_with_node(instruction_node, node, location_instructions)
     assert instruction == ['offset', (0, 0), 'H']
 
 
@@ -256,7 +256,7 @@ def test_020():
     node = "H"
     instruction_node = "G"
     # set up node with more than one instruction
-    instruction_dict[instruction_node]["instruction_list"].insert(0, ['between', 'A', 'B'])
-    instruction_dict[instruction_node]["dependency_list"].insert(0, {'A', 'B'})
-    instruction = extract_instruction_with_node(instruction_node, node, instruction_dict)
+    location_instructions[instruction_node]["instruction_list"].insert(0, ['between', 'A', 'B'])
+    location_instructions[instruction_node]["dependency_list"].insert(0, {'A', 'B'})
+    instruction = extract_instruction_with_node(instruction_node, node, location_instructions)
     assert instruction == ['offset', (0, 0), 'H']

@@ -8,9 +8,9 @@ from collections import deque
 def process_exact_point(line):
     '''
     We receive a line in the form 'A is at 10606,13707', we want to extract the name: A and put the coordinates
-    on the points_known_dict as { "A" : (10606,13707) }
+    on the known_locations_dict as { "A" : (10606,13707) }
     :param line:
-    :param points_known_dict:
+    :param known_locations_dict:
     :return:
     '''
     parsed_line = line.strip().split(" ")
@@ -25,8 +25,8 @@ def process_in_between_point(line):
     """
     Processes lines similar to: "VVQ is between GKDDP and GBJ"
     :param line:
-    :param points_unknown_dict:
-    :param dependency_dict:
+    :param location_instructions:
+    :param dependency_graph:
     :return:
     """
     line_parts = line.strip().split(" ")
@@ -40,8 +40,8 @@ def process_offset_line(line):
     """
     This functions processes lines in the form: "C is -91,+60 from D"
     :param line:
-    :param points_unknown_dict:
-    :param dependency_dict:
+    :param location_instructions:
+    :param dependency_graph:
     :return:
     """
     line_parts = line.strip().split(" ")
@@ -129,8 +129,8 @@ def build_reverse_dependency_graph(instruction_dict, points_known_dict, dependen
 def read_and_parse_input(filename):
     '''
     Process the input and create and return three data structures:
-    points_known_dict - holds all points with exact coordinates (no dependencies)
-    instruction_dict - key - point_name and each value is a dictionary with two key values: instruction_list
+    known_locations_dict - holds all points with exact coordinates (no dependencies)
+    location_instructions - location_name - point_name and each value is a dictionary with two location_name values: instruction_list
         (usually one) and dependency_list with sets mapping to each instruction.
     dependency_graph - holds the dependency dictionary, where known points are entered as set() and unknown points
         are entered as a set of points they depend on
@@ -149,7 +149,7 @@ def read_and_parse_input(filename):
                 point_name, point_location = process_exact_point(line)
                 # enter as a known point
                 points_known_dict[point_name] = point_location
-                # add to the instruction_dict
+                # add to the location_instructions
                 add_to_instruction_dict(instruction_dict, point_name, ["location", point_location], set())
             elif "is between" in line:
                 point_name, endpoint1, endpoint2 = process_in_between_point(line)
@@ -261,8 +261,8 @@ def process_unknown_node(unknown_point_node, points_known_dict, instruction_dict
 def execute_day07_puzzle_02(points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph):
     '''
     Processes the dependency graph in order and places the processed points with coordinates into the
-    points_known_dict. We will create a dependency_list from dependency_graph and process each point
-    in order and place the resolved point into points_known_dict
+    known_locations_dict. We will create a dependency_list from dependency_graph and process each point
+    in order and place the resolved point into known_locations_dict
 
     :param points_known_dict:
     :param instruction_dict:
@@ -284,7 +284,7 @@ def execute_day07_puzzle_02(points_known_dict, instruction_dict, dependency_grap
             if instruction[0] == "offset":
                 dependency_point = instruction[2]
                 offset_tuple = instruction[1]
-                # find offset node in points_known_dict
+                # find offset node in known_locations_dict
                 if dependency_point in points_known_dict:
                     # obtain and process
                     points_known_dict[point_node] = process_offset(offset_tuple,points_known_dict[dependency_point])
@@ -312,7 +312,7 @@ def execute_day07_puzzle_02(points_known_dict, instruction_dict, dependency_grap
 
 def all_instruction_dependencies_known(points_known_dict, dependency_set):
     '''
-    Returns True if all nodes in dependency set are in points_known_dict
+    Returns True if all nodes in dependency set are in known_locations_dict
     :param dependency_set:
     :return:
     '''
@@ -333,9 +333,9 @@ def try_instruction(instruction, x):
 def resolve_node_coordinate(points_known_dict, instruction_dict, dependency_graph, reverse_dependency_graph, x):
     # we will create a recursive algorithm. Given the node_to_resolve (x) we will try to find an instruction,
     # where x is in the instruction on the left but incomplete information on the right. We will resolve
-    # all incomplete information, and add to the points_known_dict. If not found, we will find all nodes that x
+    # all incomplete information, and add to the known_locations_dict. If not found, we will find all nodes that x
     # depends on (e.g. y) and invoke resolve_node_coordinate on y by invoking this function.
-    # Note: if x is not a key in instruction_dict, we will check reverse_dependency_graph for possible way to resolve x,
+    # Note: if x is not a location_name in location_instructions, we will check reverse_dependency_graph for possible way to resolve x,
     # otherwise send back None indicating no value is possible.
     print(f"\n==> node_to_resolve: {x}")
     # check if somehow, somewhere we already resolved this node
@@ -401,7 +401,7 @@ def build_nodes_associated_with_target_node(target_node, visited_nodes, instruct
     if target_node in reverse_dependency_graph:
         dependent_nodes = reverse_dependency_graph[target_node]
         # debug
-        # if target_node not in instruction_dict:
+        # if target_node not in location_instructions:
         #     if len(dependent_nodes) != 2:
         #         print(f"squirlly node with more than 2 references: {target_node} and {len(dependent_nodes)}")
         # end debug
@@ -459,5 +459,5 @@ if __name__ == '__main__':
     print(f"number of instruction_free_nodes: {len(instruction_free_nodes)}")
     print(f"instruction_free_nodes: {instruction_free_nodes}")
     # we are only interested in processing and replacing nodes that are 'instruction_free_nodes'
-    #process_instruction_free_nodes(points_known_dict,instruction_dict, dependency_graph, reverse_dependency_graph)
+    #process_instruction_free_nodes(known_locations_dict,location_instructions, dependency_graph, reverse_dependency_graph)
 

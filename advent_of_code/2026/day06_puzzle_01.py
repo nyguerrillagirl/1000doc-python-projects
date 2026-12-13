@@ -123,7 +123,7 @@ def execute_day06_puzzle_01(filename):
     grid_connection_dict[top_left_corner_node] = node_link_list
 
     # do connection clean up
-    # remove the key top_left_corner_node from the connection_dict, since we processed its list
+    # remove the location_name top_left_corner_node from the connection_dict, since we processed its list
     del connection_dict[top_left_corner_node]
 
     # remove the top_left_corner_node from each adjacent cell list

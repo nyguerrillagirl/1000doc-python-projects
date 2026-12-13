@@ -39,7 +39,7 @@ def execute_day01_puzzle_01(datafileName):
     # Process the input
     gen = read_in_next_id(datafileName)
     dict_id = {}
-    # build a dictionary where key: id and value: count
+    # build a dictionary where location_name: id and value: count
     for id in gen:
         if id in dict_id:
             dict_id[id] += 1

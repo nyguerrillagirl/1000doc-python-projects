@@ -4,24 +4,45 @@ from day07_puzzle_01 import (
     generate_dependency_list,
     process_offset,
     process_halfway_between,
-    process_exact_point,
-    process_in_between_point,
-    process_offset_line
+    process_location_instruction,
+    process_between_instruction,
+    process_offset_instruction
 )
 
-points_known_dict = {
+known_locations_dict = {
     "A" : (10606,13707),
     "E": (10379,13888),
     "F": (9960,13817)
 }
-points_unknown_dict = {
-    "B" : ['offset', '(+17, -161)', 'A'],
-    "C" : ['offset', '(-91, +60)', 'D'],
-    "G" : ['offset', '(+0, -0)', 'H'],
-    "SHOVEL" : ['between', 'F', 'C'],
-    "D" : ['between', 'E', 'B']
+location_instructions = {
+    "A" : { "instruction_list" : [["coordinates", (10606, 10606)]],
+            "dependency_list" : [set()]
+        },
+    "B" : { "instruction_list" : [['offset', (17, -161), 'A']],
+            "dependency_list" : [{"A"}]
+        },
+    "C" : { "instruction_list" :[['offset', (-91, 60), 'D']],
+            "dependency_list": [{"D"}]
+        },
+    "E" : { "instruction_list" :[['offset', (10379, 13888), 'D']],
+            "dependency_list": [set()]
+        },
+    "G" : { "instruction_list" :[['offset', (0, 0), 'H']],
+            "dependency_list": [{"H"}]
+        },
+    "SHOVEL" : { "instruction_list" :[['midpoint', 'F', 'C']],
+                 "dependency_list": [{"F", "C"}]
+            },
+    "F": {"instruction_list": [["coordinates", (9960,13817)]],
+          "dependency_list": [set()]
+          },
+
+    "D" : { "instruction_list" :[['midpoint', 'E', 'B']],
+            "dependency_list": [{"E", "B"}]
+            }
 }
-dependency_dict = {
+
+dependency_graph = {
     "A" : set(),
     "B" : {"A"},
     "C" : {"D"},
@@ -35,7 +56,7 @@ dependency_dict = {
 
 def test_001():
     # hardcode required data structures and see if correct value is returned
-    dependency_list = generate_dependency_list(dependency_dict)
+    dependency_list = generate_dependency_list(dependency_graph)
     print(f"\ndependency_list: {dependency_list}")
 
 
@@ -61,14 +82,14 @@ def test_004():
 
 
 def test_005():
-    assert execute_day07_puzzle_01(points_known_dict, points_unknown_dict, dependency_dict) == (10185,13797)
+    assert execute_day07_puzzle_01(known_locations_dict, location_instructions, dependency_graph) == (10185, 13797)
 
 
 def test_006():
     # testing line: A is at 10606,13707
     line = "A is at 10606,13707"
     points_known_dict_test_006 = {}
-    assert process_exact_point(line,points_known_dict_test_006) == "A"
+    assert process_location_instruction(line, points_known_dict_test_006) == "A"
     assert points_known_dict_test_006["A"] == (10606,13707)
 
 
@@ -76,7 +97,7 @@ def test_007():
     line = "VVQ is between GKDDP and GBJ"
     points_unknown_dict_test_007 = {}
     dependency_dict_test_007 = {}
-    process_in_between_point(line, points_unknown_dict_test_007, dependency_dict_test_007)
+    process_between_instruction(line, points_unknown_dict_test_007, dependency_dict_test_007)
     assert points_unknown_dict_test_007["VVQ"] == ['between', 'GKDDP', 'GBJ']
     assert dependency_dict_test_007["VVQ"] == {'GKDDP', 'GBJ'}
 
@@ -85,7 +106,7 @@ def test_008():
     line = "C is -91,+60 from D"
     points_unknown_dict_test_008 = {}
     dependency_dict_test_008 = {}
-    process_offset_line(line, points_unknown_dict_test_008,dependency_dict_test_008)
+    process_offset_instruction(line, points_unknown_dict_test_008, dependency_dict_test_008)
     assert points_unknown_dict_test_008["C"] == ["offset", "(-91,+60)", "D"]
     assert dependency_dict_test_008["C"] == {"D"}
 
