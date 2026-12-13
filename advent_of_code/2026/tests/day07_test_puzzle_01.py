@@ -62,7 +62,7 @@ def test_001():
 
 def test_002():
     # test that we can generate the correct offset
-    b_offset = '(+17, -161)'
+    b_offset = (+17, -161)
     dependency_point_a = (10606,13707)
     assert process_offset(b_offset, dependency_point_a) == (10623, 13546)
 
@@ -88,27 +88,25 @@ def test_005():
 def test_006():
     # testing line: A is at 10606,13707
     line = "A is at 10606,13707"
-    points_known_dict_test_006 = {}
-    assert process_location_instruction(line, points_known_dict_test_006) == "A"
-    assert points_known_dict_test_006["A"] == (10606,13707)
+    location_name, coordinates =  process_location_instruction(line)
+    assert location_name == "A"
+    assert coordinates == (10606,13707)
 
 
 def test_007():
     line = "VVQ is between GKDDP and GBJ"
-    points_unknown_dict_test_007 = {}
-    dependency_dict_test_007 = {}
-    process_between_instruction(line, points_unknown_dict_test_007, dependency_dict_test_007)
-    assert points_unknown_dict_test_007["VVQ"] == ['between', 'GKDDP', 'GBJ']
-    assert dependency_dict_test_007["VVQ"] == {'GKDDP', 'GBJ'}
+    location_name, endpoint1, endpoint2 = process_between_instruction(line)
+    assert location_name == "VVQ"
+    assert endpoint1 == "GKDDP"
+    assert endpoint2 == "GBJ"
 
 
 def test_008():
     line = "C is -91,+60 from D"
-    points_unknown_dict_test_008 = {}
-    dependency_dict_test_008 = {}
-    process_offset_instruction(line, points_unknown_dict_test_008, dependency_dict_test_008)
-    assert points_unknown_dict_test_008["C"] == ["offset", "(-91,+60)", "D"]
-    assert dependency_dict_test_008["C"] == {"D"}
+    location_name, offset_value, other_point = process_offset_instruction(line)
+    assert location_name == 'C'
+    assert offset_value == (-91,60)
+    assert other_point == 'D'
 
 
 def test_009():
