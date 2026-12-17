@@ -4,14 +4,15 @@ from day07_puzzle_01b import (
     evaluate_instruction,
     read_and_parse_input
 )
+import day07_puzzle_01b
 
-known_locations_dict = {
+day07_puzzle_01b.known_locations_dict = {
     "A" : (10606,13707),
     "E": (10379,13888),
     "F": (9960,13817)
 }
 
-location_instructions = {
+day07_puzzle_01b.location_instructions = {
     "A" : { "instruction_list" : [["coordinates", (10606, 10606)]],
             "dependency_list" : [set()]
         },
@@ -39,7 +40,7 @@ location_instructions = {
             }
 }
 
-dependency_graph = {
+day07_puzzle_01b.dependency_graph = {
     "A" : set(),
     "B" : {"A"},
     "C" : {"D"},
@@ -52,28 +53,31 @@ dependency_graph = {
 
 def test_001():
     # test all_dependents_known (failure)
-    assert all_dependents_known({"D"}, known_locations_dict) is False
+    day07_puzzle_01b.known_locations_dict = {
+        "A": (10606, 13707),
+        "E": (10379, 13888),
+        "F": (9960, 13817)
+    }
 
-
-def test_002():
-    # test all_dependents_known (failure)
-    assert all_dependents_known({"A", "D"}, known_locations_dict) is False
-
-
-def test_003():
-    # test all_dependents_known (success)
-    assert all_dependents_known({"A", "F"}, known_locations_dict) is True
+    assert day07_puzzle_01b.all_dependents_known({"D"}) is False
+    assert day07_puzzle_01b.all_dependents_known({"A", "D"}) is False
+    assert day07_puzzle_01b.all_dependents_known({"A", "F"}) is True
 
 
 def test_004():
-    # test evaluate_instruction(target_node, known_locations_dict, location_instructions)
+    # test evaluate_instruction(location_node, known_locations_dict, location_instructions)
+    known_locations_dict = {
+        "A": (10606, 13707),
+        "E": (10379, 13888),
+        "F": (9960, 13817)
+    }
     target_node = "B"
-    assert evaluate_instruction(target_node, known_locations_dict, location_instructions) == (10623,13546)
+    assert evaluate_instruction(target_node) == (10623,13546)
 
 
 def test_005():
     # test the example file
     # try to calculate as many nodes as possible (hopefully SHOVEL is in the mix)
     target_node = "SHOVEL"
-    shovel_coordinates = execute_day07_puzzle_01b(target_node, known_locations_dict, location_instructions, dependency_graph)
+    shovel_coordinates = execute_day07_puzzle_01b(target_node)
     assert shovel_coordinates == (10185,13797)

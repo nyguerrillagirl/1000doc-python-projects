@@ -14,13 +14,12 @@ from graphlib import TopologicalSorter
 
 
 def process_location_instruction(line):
-    '''
+    """
     We receive a line in the form 'A is at 10606,13707', we want to extract the name: A and put the coordinates
     on the known_locations_dict as { "A" : (10606,13707) }
-    :param line:
-    :param known_locations_dict:
-    :return:
-    '''
+    :param line: the input line
+    :return the location_name in the instruction and its coordinates in a tuple
+    """
     parsed_line = line.strip().split(" ")
     location_name = parsed_line[0]
     coordinates = parsed_line[3].strip("()").split(",")
@@ -32,8 +31,6 @@ def process_between_instruction(line):
     """
     Processes lines similar to: "VVQ is between GKDDP and GBJ"
     :param line:
-    :param location_instructions:
-    :param dependency_graph:
     :return:
     """
     line_parts = line.strip().split(" ")
@@ -47,8 +44,6 @@ def process_offset_instruction(line):
     """
     This functions processes lines in the form: "C is -91,+60 from D"
     :param line:
-    :param location_instructions:
-    :param dependency_graph:
     :return:
     """
     line_parts = line.strip().split(" ")
@@ -74,7 +69,7 @@ def add_to_instruction_dict(location_instructions, location_name, instruction_li
         location_instructions[location_name]["instruction_list"].append(instruction_list_item)
         location_instructions[location_name]["dependency_list"].append(dependency_set_item)
     else:
-        location_instructions[location_name] = {"instruction_list" : [instruction_list_item],
+        location_instructions[location_name] = {"instruction_list": [instruction_list_item],
                                   "dependency_list" : [dependency_set_item]}
 
 
@@ -149,7 +144,7 @@ def process_offset(coordinate_offset, point_coordinate):
     This function will process the coordinate_offset_str (e.g. (17, -161)) and apply
     to the point_coordinate (e.g. (10606,13707)) and return the new coordinate value in the form
     (x, y)
-    :param coordinate_offset_str:
+    :param coordinate_offset:
     :param point_coordinate:
     :return:
     '''

@@ -26,7 +26,7 @@ def read_and_parse_input(filename):
             target_node = int(split_line[0].strip())
             # build connection node list
             connection_list = [int(x) for x in split_line[1].split(",")]
-            # create/add list to target_node
+            # create/add list to location_node
             if target_node in connection_dict:
                 connection_dict[target_node].extend(connection_list)
             else:

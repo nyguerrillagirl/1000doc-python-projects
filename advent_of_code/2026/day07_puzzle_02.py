@@ -381,9 +381,9 @@ def build_nodes_associated_with_target_node(target_node, visited_nodes, instruct
                         [ {"A", "B" }, . . . ]
                     }
         }
-    :return: coordinates of target_node or None if not found
+    :return: coordinates of location_node or None if not found
     """
-    #print(f"==> target_node: {target_node}")
+    #print(f"==> location_node: {location_node}")
     if target_node in visited_nodes:
         return
     visited_nodes.add(target_node)  # add this node to the list
@@ -397,13 +397,13 @@ def build_nodes_associated_with_target_node(target_node, visited_nodes, instruct
                 build_nodes_associated_with_target_node(dependent_node, visited_nodes, instruction_dict, reverse_dependency_graph)
     else:
         instruction_free_nodes.add(target_node)
-    # process nodes that dependent on target_node
+    # process nodes that dependent on location_node
     if target_node in reverse_dependency_graph:
         dependent_nodes = reverse_dependency_graph[target_node]
         # debug
-        # if target_node not in location_instructions:
+        # if location_node not in location_instructions:
         #     if len(dependent_nodes) != 2:
-        #         print(f"squirlly node with more than 2 references: {target_node} and {len(dependent_nodes)}")
+        #         print(f"squirlly node with more than 2 references: {location_node} and {len(dependent_nodes)}")
         # end debug
         for dependent_node in dependent_nodes:
             #print(f"dependent_node: {dependent_node}")
