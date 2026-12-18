@@ -1,5 +1,5 @@
 # test cases for 2026 day 7 part 2
-from day07_puzzle_02 import (
+from day07_puzzle_02a import (
     read_and_parse_input,
     calculate_reverse_offset,
     process_endpoint_between,

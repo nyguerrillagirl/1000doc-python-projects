@@ -13,7 +13,7 @@ location_instructions: dict[str, dict[str, list]] = {}
 dependency_graph: dict[str, set] = {}
 
 
-def process_location_instruction(line:str) -> (str,(int,int)):
+def process_location_instruction(line: str) -> (str, tuple[int, int]):
     """
     We receive a line in the form 'A is at 10606,13707', we want to extract the location_name: A and put the coordinates
     on the known_locations_dict as { "A" : (10606,13707) }
@@ -21,13 +21,13 @@ def process_location_instruction(line:str) -> (str,(int,int)):
     :return:
     """
     parsed_line = line.strip().split(" ")
-    location_name:str = parsed_line[0]
+    location_name: str = parsed_line[0]
     coordinates = parsed_line[3].strip("()").split(",")
-    coordinate_tuple:(int,int) = (int(coordinates[0]), int(coordinates[1]))
+    coordinate_tuple: tuple[int, int] = (int(coordinates[0]), int(coordinates[1]))
     return location_name, coordinate_tuple
 
 
-def process_between_instruction(line:str) -> (str, str, str):
+def process_between_instruction(line: str) -> tuple[str, str, str]:
     """
     Processes lines similar to: "VVQ is between GKDDP and GBJ"
     :param line:
@@ -40,7 +40,7 @@ def process_between_instruction(line:str) -> (str, str, str):
     return location_name, endpoint1, endpoint2
 
 
-def process_offset_instruction(line:str)-> (str, (int, int), str):
+def process_offset_instruction(line: str) -> (str, tuple[int, int], str):
     """
     This functions processes lines in the form: "C is -91,+60 from D"
     :param line:
@@ -54,7 +54,7 @@ def process_offset_instruction(line:str)-> (str, (int, int), str):
     return location_name, offset_value, other_point
 
 
-def add_to_instruction_dict(location_name:str, instruction_list_item:list, dependency_set_item:set):
+def add_to_instruction_dict(location_name: str, instruction_list_item: list, dependency_set_item: set):
     """
     This function handles the fact that a location can be associated with one or more instructions. We add
     the instruction_list_item to the "instruction_list" and the dependency_set_item to the "dependency_list"
@@ -89,7 +89,7 @@ def build_dependency_graph():
             dependency_graph[key] = dependency_set
 
 
-def read_and_parse_input(filename:str):
+def read_and_parse_input(filename: str):
     """
     Process the input and populate the three key data structures:
     known_locations_dict - holds all points with exact coordinates (no dependencies)
@@ -123,7 +123,7 @@ def read_and_parse_input(filename:str):
     build_dependency_graph()
 
 
-def process_offset(coordinate_offset:(int,int), point_coordinate:(int,int)) -> (int,int):
+def process_offset(coordinate_offset: tuple[int, int], point_coordinate: tuple[int, int]) -> tuple[int, int]:
     """
     This function will process the coordinate_offset_str (e.g. (17, -161)) and apply
     to the point_coordinate (e.g. (10606,13707)) and return the new coordinate value in the form
@@ -135,11 +135,11 @@ def process_offset(coordinate_offset:(int,int), point_coordinate:(int,int)) -> (
     return coordinate_offset[0] + point_coordinate[0], coordinate_offset[1] + point_coordinate[1]
 
 
-def process_halfway_between(point_1:(int,int), point_2:(int, int)) -> (int,int):
+def process_halfway_between(point_1: tuple[int, int], point_2: tuple[int, int]) -> tuple[int, int]:
     return (point_1[0] + point_2[0]) // 2, (point_1[1] + point_2[1]) // 2
 
 
-def process_endpoint_between(midpoint:(int,int), endpoint:(int,int)) -> (int,int):
+def process_endpoint_between(midpoint: tuple[int, int], endpoint: tuple[int, int]) -> tuple[int, int]:
     """
     This calculates the "other" endpoint. Given an instruction A is between B and C, which means
     A is the midpoint the coordinates. This handles the case where A and B (or C) is known. We
@@ -151,7 +151,7 @@ def process_endpoint_between(midpoint:(int,int), endpoint:(int,int)) -> (int,int
     return 2 * midpoint[0] - endpoint[0], 2 * midpoint[1] - endpoint[1]
 
 
-def calculate_reverse_offset(point:(int,int), offset:(int,int)) -> (int,int):
+def calculate_reverse_offset(point: tuple[int, int], offset: tuple[int, int]) -> tuple[int, int]:
     """
     This function handles the instruction "C is -91,+60 from D" where we know D we can calculate C!
     :param point:
@@ -176,7 +176,7 @@ def all_dependents_known(dependent_set: set[str]) -> bool:
     return True
 
 
-def evaluate_specific_instruction(location_node:str, instruction:list)->(int,int):
+def evaluate_specific_instruction(location_node: str, instruction: list) -> tuple[int, int] | None:
     if instruction[0] == "offset":
         dependency_point = instruction[2]
         offset_tuple = instruction[1]
@@ -198,45 +198,46 @@ def evaluate_specific_instruction(location_node:str, instruction:list)->(int,int
     return None
 
 
-def evaluate_instruction(target_node:str):
+def evaluate_instruction(location_node: str):
     """
     Given a location we will process all instructions until one returns coordinates (otherwise we send back None)
     We expect this function to be called with the caller knowing that we can process at least one instruction
-    :param target_node:
+    :param location_node:
     :return: coordinates of location_node or None (if not possible).
     """
-    instructions = location_instructions[target_node]["instruction_list"]
+    instructions = location_instructions[location_node]["instruction_list"]
     for index, instruction in enumerate(instructions):
-        # get this instructions's dependent locations
-        dependent_set = location_instructions[target_node]["dependency_list"][index]
+        # get this instructions dependent locations
+        dependent_set = location_instructions[location_node]["dependency_list"][index]
         # double check that all dependencies are known
         if all_dependents_known(dependent_set):
-            return evaluate_specific_instruction(target_node, instruction)
+            return evaluate_specific_instruction(location_node, instruction)
 
     return None
 
 
-def execute_day07_puzzle_01b(target_node):
-    '''
+def execute_day07_puzzle_01b(target_location_node: str) -> tuple[int, int] | None:
+    """
     Processes the dependency graph in order and places the processed points with coordinates into the
     known_locations_dict. We will create a dependency_list from dependency_graph and process each point
     in order and place the resolved point into known_locations_dict
     :param: location_node holds the location coordinates we need to evaluate
     :return: if successful return known_locations_dict[location_node], otherwise return None
-    '''
-    if target_node not in location_instructions:
+    """
+    if target_location_node not in location_instructions:
         # there is not even an instruction for this node
         return None
-    if target_node in known_locations_dict:
-        return known_locations_dict[target_node]
+    if target_location_node in known_locations_dict:
+        # we already know the coordinates for this node
+        return known_locations_dict[target_location_node]
     else:
         # obtain dependents and figure out (call this function recursively)
-        dependent_set = dependency_graph[target_node]
+        dependent_set = dependency_graph[target_location_node]
         # check if we know enough to evaluate this location_node
         if all_dependents_known(dependent_set):
             # go ahead and evaluate
-            coordinates = evaluate_instruction(target_node)
-            known_locations_dict[target_node] = coordinates
+            coordinates = evaluate_instruction(target_location_node)
+            known_locations_dict[target_location_node] = coordinates
             return coordinates
         else:
             for dependent_location in dependent_set:
@@ -244,13 +245,13 @@ def execute_day07_puzzle_01b(target_node):
                     execute_day07_puzzle_01b(dependent_location)
                 known_locations_dict[dependent_location] = dependent_coordinates
 
-            target_coordinates = evaluate_instruction(target_node)
-            known_locations_dict[target_node] = target_coordinates
+            target_coordinates = evaluate_instruction(target_location_node)
+            known_locations_dict[target_location_node] = target_coordinates
 
-    if target_node not in known_locations_dict:
+    if target_location_node not in known_locations_dict:
         return None
     else:
-        return known_locations_dict[target_node]
+        return known_locations_dict[target_location_node]
 
 
 if __name__ == '__main__':
