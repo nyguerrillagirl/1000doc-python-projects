@@ -8,11 +8,23 @@
 # Lava Flows
 # See https://github.com/nyguerrillagirl/1000doc-docs/tree/main/repo_docs/1000doc-python-projects/advent_of_code/2026
 # for documentation and discussion
+from collections import deque
 
+# GLOBAL VARIABLES
 #  key data structures used throughout
 known_locations_dict: dict[str, tuple[int, int]] = {}
 location_instructions: dict[str, dict[str, list]] = {}
 dependency_graph: dict[str, set] = {}
+reverse_dependency_graph: dict[str, set] = {}
+
+# getting data
+number_of_instructions: int = 0         # counts number of instructions we process
+location_set: set = set()               # collection of all locations that appear
+
+# getting data just on X
+X_related_location_set: set = set()
+X_instructions: dict[str, dict[str, list]] = {}
+X_nodes_without_instructions: set = set()
 
 
 def process_location_instruction(line: str) -> (str, tuple[int, int]):
@@ -91,6 +103,31 @@ def build_dependency_graph():
             dependency_graph[key] = dependency_set
 
 
+def build_reverse_dependency_graph():
+    """
+    Since some locations do not have any known instructions they will either be dropped or a reverse offset
+    or partial midpoint formula will be used. So this dictionary has a list of locations that depend on it.
+    :return:
+    """
+    global reverse_dependency_graph
+    for location_name in location_instructions:
+        instruction_list = location_instructions[location_name]["instruction_list"]
+        for index, instruction in enumerate(instruction_list):
+            dependency_set = location_instructions[location_name]["dependency_list"][index]
+            # process each dependent_location
+            for dependent_location in dependency_set:
+                if dependent_location in reverse_dependency_graph:
+                    # add this location_name
+                    reverse_dependency_graph[dependent_location].add(location_name)
+                else:
+                    reverse_dependency_graph[dependent_location] = { location_name }
+            if len(dependency_set) == 2:
+                items = list(dependency_set)
+                # make the two nodes dependent on each other
+                reverse_dependency_graph[items[0]].add(items[1])
+                reverse_dependency_graph[items[1]].add(items[0])
+    
+
 def read_and_parse_input(filename: str):
     """
     Process the input and populate the three key data structures:
@@ -103,8 +140,10 @@ def read_and_parse_input(filename: str):
     :param filename: The file name to process
     :return:
     """
+    global number_of_instructions
     with open(filename, "r") as f:
         for line in f:
+            number_of_instructions += 1
             if "is at" in line:
                 location_name, location_coordinates = process_location_instruction(line)
                 # enter as a known point location
@@ -256,12 +295,59 @@ def execute_day07_puzzle_01b(target_location_node: str) -> tuple[int, int] | Non
         return known_locations_dict[target_location_node]
 
 
+def track_all_locations():
+    for location in location_instructions:
+        location_set.add(location)
+        # process each dependency location set
+        dependency_list = location_instructions[location]["dependency_list"]
+        for dependency_set in dependency_list:
+            location_set.update(dependency_set)
+
+
+def process_x_data():
+    """
+    This is an informational-only function to obtain interesting data on location X.
+    :return:
+    """
+    global X_related_location_set
+    global X_instructions
+    global X_nodes_without_instructions
+    queue = deque()
+    queue.append("X")
+    while queue:
+        # pop the first node
+        location_node = queue.popleft()
+        # add to the set of nodes we processed (so we don't re-visit)
+        X_related_location_set.add(location_node)
+        # Process all instructions and dependencies
+        if location_node in location_instructions:
+            # move this X-related instruction into the X_instructions dictionary
+            X_instructions[location_node] = location_instructions[location_node]
+            # get the list of instructions associated with this location_node
+            instruction_list = location_instructions[location_node]["instruction_list"]
+            for index, instruction in enumerate(instruction_list):
+                print(f"processing instruction: {instruction}")
+                # find all dependencies of this node and place on queue
+                instruction_dependency_set = location_instructions[location_node]["dependency_list"][index]
+                for dependent_node in instruction_dependency_set:
+                    print(f"dependent_node: {dependent_node}")
+                    queue.append(dependent_node)
+        else:
+            X_nodes_without_instructions.add(location_node)
+
+
 if __name__ == '__main__':
     # process the input file and populate the location_name data structures
     read_and_parse_input("./data/day_07_puzzle_input_01.txt")
+    track_all_locations()
+    # print relevant data
+    print(f"total number of locations: {len(location_set)}")
+    print(f"total number of instructions: {number_of_instructions}")
+    print(f"total number of known_locations (at start of processing): {len(known_locations_dict)}")
+    process_x_data()
+    print(f"number of locations associated with X: {len(X_related_location_set)}")
+    print(f"number of instructions associated with X: {len(X_instructions)}")
+    print(f"number of location nodes with no instructions: {len(X_nodes_without_instructions)}")
 
-    # try to calculate as many nodes as possible (hopefully SHOVEL is in the mix)
-    target_node = "SHOVEL"
 
-    shovel_coordinates = execute_day07_puzzle_01b(target_node)
-    print(f"shovel coordinates: {shovel_coordinates}")
+
