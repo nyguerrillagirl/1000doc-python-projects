@@ -6,7 +6,8 @@ from day07_puzzle_02a import (
     add_to_instruction_dict,
     build_dependency_graph,
     track_all_locations,
-    build_reverse_dependency_graph
+    build_reverse_dependency_graph,
+    has_one_unknown_dependent
 )
 import day07_puzzle_02a
 
@@ -84,3 +85,24 @@ def test_002():
     assert "G" in day07_puzzle_02a.reverse_dependency_graph["H"]
     assert "E" in day07_puzzle_02a.reverse_dependency_graph["B"]
     #print(f"\n==> reverse_dependency_graph['E'] = {day07_puzzle_02a.reverse_dependency_graph['E']}")
+
+
+def test_003():
+    # test has_one_unknown_dependent
+    day07_puzzle_02a.known_locations_dict = known_locations_dict
+    test_set = {"A"}
+    assert has_one_unknown_dependent(test_set) is False
+
+
+def test_004():
+    # test has_one_unknown_dependent
+    day07_puzzle_02a.known_locations_dict = known_locations_dict
+    test_set = {"A", "G"}
+    assert has_one_unknown_dependent(test_set) is True
+
+
+def test_005():
+    # test has_one_unknown_dependent
+    day07_puzzle_02a.known_locations_dict = known_locations_dict
+    test_set = {"A", "G", "Z"}
+    assert has_one_unknown_dependent(test_set) is False

@@ -241,7 +241,7 @@ def evaluate_specific_instruction(location_node: str, instruction: list) -> tupl
     return None
 
 
-def evaluate_instruction(location_node: str):
+def evaluate_instruction(location_node: str) -> tuple[int, int] | None:
     """
     Given a location we will process all instructions until one returns coordinates (otherwise we send back None)
     We expect this function to be called with the caller knowing that we can process at least one instruction
@@ -345,6 +345,52 @@ def process_x_data():
                     queue.append(reverse_dependency_location)
 
 
+def has_one_unknown_dependent(instruction_dependency_set: set) -> bool:
+    count = 0
+    for dependent_location in instruction_dependency_set:
+        if dependent_location not in known_locations_dict:
+            count += 1
+    return count == 1
+
+
+def figure_out_all_X_locations():
+    """
+    Using the X related data structures try to figure out as many of the locations associated
+    with X as possible until no more can be found.
+    :return:
+    """
+    global X_related_location_set
+    global X_instructions
+    global X_nodes_without_instructions
+    found_one = True
+    while found_one:
+        found_one = False   # if a new location value is found then set to True so we can do this one more time
+        for location in X_related_location_set:
+            if location in known_locations_dict:
+                # check if the location has any instructions with unknown dependent locations
+                instruction_list = X_instructions[location]["instruction_list"]
+                for index, instruction in enumerate(instruction_list):
+                    if has_one_unknown_dependent(X_instructions[location]["dependency_list"][index]):
+                        pass
+            else:
+                # see if we can solve it now
+                coordinates = evaluate_instruction(location)
+                if coordinates:
+                    known_locations_dict[location] = coordinates
+                    found_one = True
+
+
+
+
+def find_known_x_locations():
+    global X_related_location_set
+    count = 0
+    for location in X_related_location_set:
+        if location in known_locations_dict:
+            count += 1
+    return count
+
+
 if __name__ == '__main__':
     # process the input file and populate the location_name data structures
     read_and_parse_input("./data/day_07_puzzle_input_01.txt")
@@ -359,7 +405,9 @@ if __name__ == '__main__':
     print(f"number of instructions associated with X: {len(X_instructions)}")
     print(f"\tinstructions: {X_instructions}")
     print(f"number of location nodes with no instructions: {len(X_nodes_without_instructions)}")
-    generate_symbols(X_related_location_set)
-
+    # find out how many location in X_related_location_set are known
+    print(f"BEFORE known x locations: {find_known_x_locations()}")
+    figure_out_all_X_locations()
+    print(f"AFTER known x locations: {find_known_x_locations()}")
 
 
